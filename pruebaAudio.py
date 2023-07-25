@@ -5,7 +5,7 @@ import time
 pygame.init()
 
 # Ruta del archivo de sonido a reproducir
-ruta_del_sonido = './Fiesta-bot.wav'  # Ruta y nombre del archivo de sonido
+ruta_del_sonido = './sounds/Fiesta-bot.wav'  # Ruta y nombre del archivo de sonido
 
 # Cargar el sonido
 sonido = pygame.mixer.Sound(ruta_del_sonido)

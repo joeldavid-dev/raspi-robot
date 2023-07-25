@@ -21,8 +21,11 @@ robot = Robot(left=(15,18), right=(23,24))
 pygame.init()
 
 # Cargar el sonido
-sonidoBaile = pygame.mixer.Sound('./Fiesta-bot.wav')
-sonidoNop = pygame.mixer.Sound('./Nop.wav')
+sonidoBaile = pygame.mixer.Sound('./sounds/Fiesta-bot.wav')
+sonidoNop = pygame.mixer.Sound('./sounds/Nop.wav')
+notif_up = pygame.mixer.Sound('./sounds/Notif-up.wav')
+notif_down = pygame.mixer.Sound('./sounds/Notif-down.wav')
+lero_lero = pygame.mixer.Sound('./sounds/Lero-lero.wav')
 
 # Configuración del servidor de transmisión
 HOST = '0.0.0.0'  # Dirección IP del servidor (0.0.0.0 para cualquier interfaz)
@@ -34,13 +37,11 @@ def lamp_on():
 	for val in range(0,11):
 		led.value = val/10
 		time.sleep(0.03)
-	#print("Lampara encendida")
 
 def lamp_off():
 	for val in range(10,-1, -1):
 		led.value = val/10
 		time.sleep(0.03)
-	#print("Lampara apagada")
 
 # Movimiento predefinidos
 def emocion():
@@ -78,19 +79,19 @@ def baile():
 def lampara():
 	global estLamp
 	if (estLamp):
+		# Reproducir el sonido
+		notif_down.play()
 		lamp_off()
 		estLamp = False
 	else:
+		# Reproducir el sonido
+		notif_up.play()
 		lamp_on()
 		estLamp = True
 
-def light_notif():
-	lampara()
-	lampara()
-	lampara()
-	lampara()
-	lampara()
-	lampara()
+def burlar():
+	# Reproducir el sonido
+	lero_lero.play()
 	
 def retrocede():
 	time.sleep(0.1)
@@ -125,7 +126,6 @@ bd[2,0].visible = False
 bd[0,2].visible = False
 bd[2,2].visible = False
 bd[1,1].visible = False
-bd[3,1].visible = False
 bd[4,0].visible = False
 bd[4,2].visible = False
 
@@ -140,6 +140,9 @@ bd[3,0].color = "green"
 bd[3,0].when_pressed = emocion
 bd[3,2].color = "green"
 bd[3,2].when_pressed = baile
+
+bd[3,1].color = "orange"
+bd[3,1].when_pressed = burlar
 
 bd.when_released=stop
 
