@@ -1,0 +1,2 @@
+// Para que el codigo se ejecute al encender.
+sudo nano/etc/rc.local

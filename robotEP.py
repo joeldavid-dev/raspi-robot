@@ -16,6 +16,8 @@ bd=BlueDot(cols=5, rows=3)
 robot = Robot(left=(15,18), right=(23,24))
 #API_TOKEN= '5835804700:AAHxIHZQtBILPLvTmaDlnlr1URRXrEuQgkA'
 
+
+
 # Configuración del servidor de transmisión
 HOST = '0.0.0.0'  # Dirección IP del servidor (0.0.0.0 para cualquier interfaz)
 PORT = 8000      # Puerto de comunicación
@@ -44,7 +46,7 @@ def emocion():
 	robot.stop()
 
 def baile():
-	for i in range(12):
+	for i in range(13):
 		lampara()
 		robot.forward()
 		time.sleep(0.1)
