@@ -4,19 +4,23 @@ from gpiozero import Robot
 import RPi.GPIO as GPIO
 import time
 from signal import pause
-import telebot
-import os
 import picamera
+import io
+import socket
+import struct
 
 # Declaraciones
 led = PWMLED(14)
 estLamp = False
 bd=BlueDot(cols=5, rows=3)
 robot = Robot(left=(15,18), right=(23,24))
-API_TOKEN= '5835804700:AAHxIHZQtBILPLvTmaDlnlr1URRXrEuQgkA'
-bot=telebot.TeleBot(API_TOKEN)
-chat_id = 0
+#API_TOKEN= '5835804700:AAHxIHZQtBILPLvTmaDlnlr1URRXrEuQgkA'
 
+# Configuración del servidor de transmisión
+HOST = '0.0.0.0'  # Dirección IP del servidor (0.0.0.0 para cualquier interfaz)
+PORT = 8000      # Puerto de comunicación
+
+    
 # Encendido y apagado de lampara
 def lamp_on():
 	for val in range(0,11):
@@ -30,6 +34,34 @@ def lamp_off():
 		time.sleep(0.03)
 	#print("Lampara apagada")
 
+# Movimiento predefinidos
+def emocion():
+	for i in range(4):
+		robot.left()
+		time.sleep(0.1)
+		robot.right()
+		time.sleep(0.1)
+	robot.stop()
+
+def baile():
+	for i in range(12):
+		lampara()
+		robot.forward()
+		time.sleep(0.1)
+		robot.stop()
+		time.sleep(0.05)
+		robot.right()
+		time.sleep(0.1)
+		robot.stop()
+		time.sleep(0.05)
+		robot.backward()
+		time.sleep(0.1)
+		robot.stop()
+		time.sleep(0.05)
+		robot.left()
+		time.sleep(0.1)
+	emocion()
+	
 # Bluedot
 def lampara():
 	global estLamp
@@ -56,34 +88,21 @@ def retrocede():
 	
 def up():
 	distancia = obtener_distancia()
-	if (chat_id != 0):
-		if (distancia <= 20):
-			robot.stop()
-			emocion()
-			retrocede()
-			bot.send_message(chat_id, "ADVERTENCIA el robot tiene un obstaculo a {} cm de distancia!".format(distancia))
-		else:
-			robot.forward()
+	if (distancia <= 20):
+		robot.stop()
+		emocion()
+		retrocede()
 	else:
-		light_notif()
+		robot.forward()
 
 def down():
-	if (chat_id != 0):
-		robot.backward()
-	else:
-		light_notif()
+	robot.backward()
 	
 def left():
-	if (chat_id != 0):
-		robot.left()
-	else:
-		light_notif()
+	robot.left()
 
 def right():
-	if (chat_id != 0):
-		robot.right()
-	else:
-		light_notif()
+	robot.right()
 		
 def stop():
 	robot.stop()
@@ -94,9 +113,7 @@ bd[2,0].visible = False
 bd[0,2].visible = False
 bd[2,2].visible = False
 bd[1,1].visible = False
-bd[3,0].visible = False
 bd[3,1].visible = False
-bd[3,2].visible = False
 bd[4,0].visible = False
 bd[4,2].visible = False
 
@@ -107,37 +124,12 @@ bd[2,1].when_pressed = right
 
 bd[4,1].color = "red"
 bd[4,1].when_pressed = lampara
+bd[3,0].color = "green"
+bd[3,0].when_pressed = emocion
+bd[3,2].color = "green"
+bd[3,2].when_pressed = baile
 
 bd.when_released=stop
-
-# Bot de telegram
-@bot.message_handler(commands=['start', 'iniciar'])
-def iniciar_telegram(message):
-	# Obtener el chat_id del mensaje
-	global chat_id
-	chat_id = message.chat.id
-	bot.reply_to(message,"Hola! tu ID es: {} \nlos comandos para utilizar el bot son:\n/foto".format(chat_id))
-    
-@bot.message_handler(commands=['foto', 'photo'])
-def enviar_foto(message):
-	# Crea una instancia de la cámara
-	camera = picamera.PiCamera()
-
-	foto_path = '/home/robot/Imágenes/foto.jpg'
-	camera.capture(foto_path) # Se guarda la foto
-	
-	with open(foto_path, 'rb') as foto:
-		bot.send_photo(message.chat.id, foto)
-	
-	camera.close()
-
-@bot.message_handler(commands=['emocion'])
-def iniciar_emocion(message):
-	emocion()
-	
-@bot.message_handler(commands=['baila'])
-def iniciar_baile(message):
-	baile()
 
 # Sensor de distancia
 GPIO.setmode(GPIO.BCM)
@@ -169,34 +161,38 @@ def obtener_distancia():
 	
 	return distance
 
-# Movimiento predefinidos
-def emocion():
-	for i in range(4):
-		robot.left()
-		time.sleep(0.1)
-		robot.right()
-		time.sleep(0.1)
-	robot.stop()
+# Inicializar la cámara
+camera = picamera.PiCamera()
+camera.resolution = (640, 480)
 
-def baile():
-	for i in range(12):
-		lampara()
-		robot.forward()
-		time.sleep(0.1)
-		robot.stop()
-		time.sleep(0.05)
-		robot.right()
-		time.sleep(0.1)
-		robot.stop()
-		time.sleep(0.05)
-		robot.backward()
-		time.sleep(0.1)
-		robot.stop()
-		time.sleep(0.05)
-		robot.left()
-		time.sleep(0.1)
-	emocion()
-	
+# Iniciar la transmisión de video
+server_socket = socket.socket()
+server_socket.bind((HOST, PORT))
+server_socket.listen(0)
+
+print("Esperando conexión para la transmisión...")
+
+connection = server_socket.accept()[0].makefile('wb')
+try:
+    while True:
+        # Capturar un fotograma del video y transmitirlo
+        stream = io.BytesIO()
+        camera.capture(stream, format='jpeg', use_video_port=True)
+        stream.seek(0)
+        image = stream.read()
+
+        # Enviar el tamaño del fotograma
+        connection.write(struct.pack('<L', len(image)))
+        connection.flush()
+
+        # Enviar el fotograma en paquetes de 1024 bytes
+        connection.write(image)
+        connection.flush()
+
+finally:
+    connection.close()
+    server_socket.close()
+    
 bot.polling()
 
 pause()
