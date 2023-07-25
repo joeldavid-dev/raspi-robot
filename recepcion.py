@@ -2,8 +2,9 @@ import io
 import socket
 import struct
 from PIL import Image
+import cv2
 
-# Configuración del cliente para recibir la imagen
+# Configuración del cliente para recibir el video
 HOST = '192.168.1.68'  # Dirección IP de la Raspberry Pi
 PORT = 8000                           # Puerto de comunicación
 
@@ -14,16 +15,23 @@ connection = client_socket.makefile('rb')
 
 try:
     while True:
-        # Recibir el tamaño de la imagen
+        # Recibir el tamaño del fotograma
         image_len = struct.unpack('<L', connection.read(struct.calcsize('<L')))[0]
 
-        # Recibir y mostrar la imagen
+        # Recibir el fotograma
         image_stream = io.BytesIO()
         image_stream.write(connection.read(image_len))
         image_stream.seek(0)
+
+        # Convertir el fotograma a imagen utilizando Pillow
         image = Image.open(image_stream)
-        image.show()
+
+        # Mostrar el fotograma en la computadora utilizando OpenCV
+        cv2.imshow('Video', cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR))
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
 
 finally:
     connection.close()
     client_socket.close()
+    cv2.destroyAllWindows()
