@@ -3,6 +3,7 @@ import socket
 import struct
 from PIL import Image
 import cv2
+import numpy as np
 
 # Configuración del cliente para recibir el video
 HOST = '192.168.1.68'  # Dirección IP de la Raspberry Pi
