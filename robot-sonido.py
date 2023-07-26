@@ -23,8 +23,6 @@ pygame.init()
 # Cargar el sonido
 sonidoBaile = pygame.mixer.Sound('./sounds/Fiesta-bot.wav')
 sonidoNop = pygame.mixer.Sound('./sounds/Nop.wav')
-notif_up = pygame.mixer.Sound('./sounds/Notif-up.wav')
-notif_down = pygame.mixer.Sound('./sounds/Notif-down.wav')
 lero_lero = pygame.mixer.Sound('./sounds/Lero-lero.wav')
 
 # Configuración del servidor de transmisión
@@ -57,7 +55,7 @@ def emocion():
 def baile():
 	# Reproducir el sonido
 	sonidoBaile.play()
-	for i in range(13):
+	for i in range(10):
 		lampara()
 		robot.forward()
 		time.sleep(0.1)
@@ -67,25 +65,24 @@ def baile():
 		time.sleep(0.1)
 		robot.stop()
 		time.sleep(0.05)
+		lampara()
 		robot.backward()
 		time.sleep(0.1)
 		robot.stop()
 		time.sleep(0.05)
 		robot.left()
 		time.sleep(0.1)
+		robot.stop()
+		time.sleep(0.05)
 	emocion()
 	
 # Bluedot
 def lampara():
 	global estLamp
 	if (estLamp):
-		# Reproducir el sonido
-		notif_down.play()
 		lamp_off()
 		estLamp = False
 	else:
-		# Reproducir el sonido
-		notif_up.play()
 		lamp_on()
 		estLamp = True
 
