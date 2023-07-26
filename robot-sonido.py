@@ -21,9 +21,9 @@ robot = Robot(left=(15,18), right=(23,24))
 pygame.init()
 
 # Cargar el sonido
-sonidoBaile = pygame.mixer.Sound('./sounds/Fiesta-bot.wav')
-sonidoNop = pygame.mixer.Sound('./sounds/Nop.wav')
-lero_lero = pygame.mixer.Sound('./sounds/Lero-lero.wav')
+sonidoBaile = pygame.mixer.Sound('/home/robot/Desktop/raspi-robot/sounds/Fiesta-bot.wav')
+sonidoNop = pygame.mixer.Sound('/home/robot/Desktop/raspi-robot/sounds/Nop.wav')
+lero_lero = pygame.mixer.Sound('/home/robot/Desktop/raspi-robot/sounds/Lero-lero.wav')
 
 # Configuración del servidor de transmisión
 HOST = '0.0.0.0'  # Dirección IP del servidor (0.0.0.0 para cualquier interfaz)
