@@ -74,7 +74,6 @@ def baile():
 		time.sleep(0.1)
 		robot.stop()
 		time.sleep(0.05)
-	emocion()
 	
 # Bluedot
 def lampara():

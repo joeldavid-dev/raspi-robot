@@ -16,8 +16,6 @@ bd=BlueDot(cols=5, rows=3)
 robot = Robot(left=(15,18), right=(23,24))
 #API_TOKEN= '5835804700:AAHxIHZQtBILPLvTmaDlnlr1URRXrEuQgkA'
 
-
-
 # Configuración del servidor de transmisión
 HOST = '0.0.0.0'  # Dirección IP del servidor (0.0.0.0 para cualquier interfaz)
 PORT = 8000      # Puerto de comunicación
@@ -28,13 +26,11 @@ def lamp_on():
 	for val in range(0,11):
 		led.value = val/10
 		time.sleep(0.03)
-	#print("Lampara encendida")
 
 def lamp_off():
 	for val in range(10,-1, -1):
 		led.value = val/10
 		time.sleep(0.03)
-	#print("Lampara apagada")
 
 # Movimiento predefinidos
 def emocion():
@@ -46,7 +42,7 @@ def emocion():
 	robot.stop()
 
 def baile():
-	for i in range(13):
+	for i in range(10):
 		lampara()
 		robot.forward()
 		time.sleep(0.1)
@@ -56,13 +52,15 @@ def baile():
 		time.sleep(0.1)
 		robot.stop()
 		time.sleep(0.05)
+		lampara()
 		robot.backward()
 		time.sleep(0.1)
 		robot.stop()
 		time.sleep(0.05)
 		robot.left()
 		time.sleep(0.1)
-	emocion()
+		robot.stop()
+		time.sleep(0.05)
 	
 # Bluedot
 def lampara():
@@ -73,14 +71,6 @@ def lampara():
 	else:
 		lamp_on()
 		estLamp = True
-
-def light_notif():
-	lampara()
-	lampara()
-	lampara()
-	lampara()
-	lampara()
-	lampara()
 	
 def retrocede():
 	time.sleep(0.1)
