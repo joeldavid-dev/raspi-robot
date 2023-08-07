@@ -3,8 +3,8 @@ import time
  
 GPIO.setmode(GPIO.BCM)
  
-TRIG = 3
-ECHO = 4
+TRIG = 19
+ECHO = 26
  
 GPIO.setup(TRIG,GPIO.OUT)
 GPIO.setup(ECHO,GPIO.IN)
