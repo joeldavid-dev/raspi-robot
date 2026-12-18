@@ -1,13 +1,17 @@
 import io
 import socket
 import struct
+import sys
 from PIL import Image
 import cv2
 import numpy as np
 
 # Configuración del cliente para recibir el video
-HOST = '192.168.1.68'  # Dirección IP de la Raspberry Pi
+# Uso: python recepcion.py [IP_DE_LA_RASPBERRY]
+HOST = sys.argv[1] if len(sys.argv) > 1 else '192.168.1.68'  # Dirección IP de la Raspberry Pi
 PORT = 8000                           # Puerto de comunicación
+
+print('Conectando a {}:{}...'.format(HOST, PORT))
 
 # Crear el socket del cliente
 client_socket = socket.socket()

@@ -3,7 +3,7 @@ from gpiozero import PWMLED
 from gpiozero import Robot
 import RPi.GPIO as GPIO
 import time
-from signal import pause
+import threading
 import picamera
 import io
 import socket
@@ -15,7 +15,6 @@ led = PWMLED(14)
 estLamp = False
 bd=BlueDot(cols=5, rows=3)
 robot = Robot(left=(15,18), right=(23,24))
-#API_TOKEN= '5835804700:AAHxIHZQtBILPLvTmaDlnlr1URRXrEuQgkA'
 
 # Inicializar pygame
 pygame.init()
@@ -95,25 +94,61 @@ def retrocede():
 	time.sleep(0.3)
 	robot.stop()
 	
-def up():
+# Distancia mínima (cm) antes de considerar que hay un obstáculo
+DISTANCIA_MINIMA = 20
+
+avanzando = False
+hilo_vigilancia = None
+
+def hay_obstaculo():
 	distancia = obtener_distancia()
-	if (distancia <= 20):
-		robot.stop()
-		emocion()
-		retrocede()
-	else:
-		robot.forward()
+	# None = sin eco (nada dentro del alcance del sensor)
+	return distancia is not None and distancia <= DISTANCIA_MINIMA
+
+def esquivar():
+	robot.stop()
+	emocion()
+	retrocede()
+
+def vigilar_obstaculos():
+	# Revisa el sensor continuamente mientras el robot avanza
+	global avanzando
+	while avanzando:
+		if hay_obstaculo():
+			avanzando = False
+			esquivar()
+			return
+		time.sleep(0.05)
+
+def up():
+	global avanzando, hilo_vigilancia
+	if hay_obstaculo():
+		esquivar()
+		return
+	avanzando = True
+	robot.forward()
+	if hilo_vigilancia is None or not hilo_vigilancia.is_alive():
+		hilo_vigilancia = threading.Thread(target=vigilar_obstaculos, daemon=True)
+		hilo_vigilancia.start()
 
 def down():
+	global avanzando
+	avanzando = False
 	robot.backward()
-	
+
 def left():
+	global avanzando
+	avanzando = False
 	robot.left()
 
 def right():
+	global avanzando
+	avanzando = False
 	robot.right()
-		
+
 def stop():
+	global avanzando
+	avanzando = False
 	robot.stop()
 
 # Configuracion de Bluedot para mostrar varios botones en la app
@@ -148,29 +183,41 @@ GPIO.setmode(GPIO.BCM)
 TRIG = 3
 ECHO = 4
  
+# Tiempo máximo de espera del eco (0.03 s ≈ 5 m, más que el alcance del sensor)
+TIEMPO_MAX_ECO = 0.03
+
 GPIO.setup(TRIG,GPIO.OUT)
 GPIO.setup(ECHO,GPIO.IN)
 
+# Evita que dos hilos usen el sensor al mismo tiempo
+candado_sensor = threading.Lock()
+
 def obtener_distancia():
-	GPIO.output(TRIG, True)
-	time.sleep(0.00001)
-	GPIO.output(TRIG, False)
-	 
-	while GPIO.input(ECHO) == False:
+	# Regresa la distancia en cm, o None si no hubo eco a tiempo
+	with candado_sensor:
+		GPIO.output(TRIG, True)
+		time.sleep(0.00001)
+		GPIO.output(TRIG, False)
+
+		# Esperar a que empiece el eco, sin quedarse trabado si el sensor no responde
+		limite = time.time() + TIEMPO_MAX_ECO
 		start = time.time()
-	 
-	while GPIO.input(ECHO) == True:
-		end = time.time()
-	 
-	sig_time = end-start
-	 
+		while GPIO.input(ECHO) == False:
+			start = time.time()
+			if start > limite:
+				return None
+
+		# Medir cuánto dura el eco
+		end = start
+		while GPIO.input(ECHO) == True:
+			end = time.time()
+			if end - start > TIEMPO_MAX_ECO:
+				return None
+
 	#CM:
-	distance = sig_time / 0.000058
-	 
+	return (end - start) / 0.000058
 	#inches:
-	#distance = sig_time / 0.000148
-	
-	return distance
+	#return (end - start) / 0.000148
 
 # Inicializar la cámara
 camera = picamera.PiCamera()
@@ -178,32 +225,38 @@ camera.resolution = (640, 480)
 
 # Iniciar la transmisión de video
 server_socket = socket.socket()
+server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 server_socket.bind((HOST, PORT))
 server_socket.listen(0)
 
-print("Esperando conexión para la transmisión...")
-
-connection = server_socket.accept()[0].makefile('wb')
 try:
-    while True:
-        # Capturar un fotograma del video y transmitirlo
-        stream = io.BytesIO()
-        camera.capture(stream, format='jpeg', use_video_port=True)
-        stream.seek(0)
-        image = stream.read()
+	# Si el cliente se desconecta, se espera una nueva conexión
+	while True:
+		print("Esperando conexión para la transmisión...")
+		cliente, direccion = server_socket.accept()
+		print("Transmitiendo a", direccion[0])
+		connection = cliente.makefile('wb')
+		try:
+			while True:
+				# Capturar un fotograma del video y transmitirlo
+				stream = io.BytesIO()
+				camera.capture(stream, format='jpeg', use_video_port=True)
+				image = stream.getvalue()
 
-        # Enviar el tamaño del fotograma
-        connection.write(struct.pack('<L', len(image)))
-        connection.flush()
-
-        # Enviar el fotograma en paquetes de 1024 bytes
-        connection.write(image)
-        connection.flush()
-
+				# Enviar el tamaño del fotograma y después el fotograma
+				connection.write(struct.pack('<L', len(image)))
+				connection.write(image)
+				connection.flush()
+		except (BrokenPipeError, ConnectionResetError):
+			print("Cliente desconectado")
+		finally:
+			try:
+				connection.close()
+			except OSError:
+				pass
+			cliente.close()
 finally:
-    connection.close()
-    server_socket.close()
-    
-bot.polling()
-
-pause()
+	robot.stop()
+	server_socket.close()
+	camera.close()
+	GPIO.cleanup()
