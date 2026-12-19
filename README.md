@@ -2,6 +2,8 @@
 
 Robot explorador controlado desde el celular y construido con una **Raspberry Pi**. Sirve para revisar lugares de difícil acceso o peligrosos para una persona, como ductos, espacios bajo el piso, zonas estrechas o derrumbes pequeños. El robot transmite video en vivo a una computadora y evita chocar por su cuenta.
 
+<img width="300" height="169" alt="Raspi Robot miniatura" src="https://github.com/user-attachments/assets/f8d8bc53-887f-40dc-84d5-6bff0f53d3e5" />
+
 ---
 
 ## ✨ Características
